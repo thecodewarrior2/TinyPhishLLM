@@ -1,5 +1,28 @@
 # Changelog
 
+## phish-tiny 0.31.0: misses less phishing, fewer genuine emails called unwanted
+
+Same architecture, vocabulary, **input format 4** and spam answer as 0.30.0: no program's copy of the input format
+changes. Trained from 0.30.0: five runs averaged into one model; also on published research collections (people taken
+out, never published) and a district's examples (never published). At the 65% line, held-out sets never trained on (lower
+is better; "unwanted" is phishing or spam):
+
+| | 0.30.0 | 0.31.0 |
+|---|---|---|
+| Research collections' phishing missed (3,035) | 29 | 24 |
+| the same at 95% | 41 | 32 |
+| Research collections' genuine called unwanted (4,072) | 85 | 77 |
+| Research collections' spam missed (4,917) | 208 | 218 |
+| Published phishing missed (954) / published genuine called phishing (834) | 16 / 7 | 18 / 7 |
+| A district's held-out emails (29): missed / genuine called unwanted | 3 / 3 | 3 / 2 |
+| Context facts, made up (42): missed / genuine called unwanted | 2 / 5 | 3 / 3 |
+| Spam check set, made up (36): spam missed | 5 | 4 |
+| Platform shares, look-alikes, context pairs wrong (14, 24, 55) | 0, 0, 0 | 0, 0, 0 |
+| Hand-written cases wrong (33) / regression cases wrong (19) | 0 / 0 | 0 / 0 |
+
+A little more of the research collections' spam is missed. The five runs differ from each other by about as much as some
+of these differences.
+
 ## phish-tiny 0.30.0: input format 4 (the facts beyond the email); catches more phishing and spam
 
 **Input format 4: each program must change its own copy of the input format before it syncs this model**

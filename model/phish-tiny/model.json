@@ -1,6 +1,6 @@
 {
  "name": "phish-tiny",
- "version": "0.30.0",
+ "version": "0.31.0",
  "inputFormat": 4,
  "arch": "electra",
  "base": "google/electra-small-discriminator",
@@ -8,13 +8,13 @@
   "genuine",
   "phishing"
  ],
- "trained": "2026-11-26",
+ "trained": "2026-12-02",
  "metrics": {
   "synthetic_test": {
-   "accuracy": 0.9989,
-   "precision": 0.9987,
+   "accuracy": 0.9994,
+   "precision": 1.0,
    "recall": 0.9987,
-   "false_positives": 1,
+   "false_positives": 0,
    "false_negatives": 1,
    "n": 1800
   },
@@ -61,20 +61,20 @@
     "genuine_called_spam": 0
    },
    "public_heldout": {
-    "spam": 3759,
-    "spam_called_phishing": 194,
-    "spam_called_phishing_at_90": 159,
-    "spam_unwanted": 3685,
-    "spam_as_spam": 3491,
-    "genuine": 4072,
-    "genuine_called_spam": 87
+    "spam": 4250,
+    "spam_called_phishing": 281,
+    "spam_called_phishing_at_90": 218,
+    "spam_unwanted": 4066,
+    "spam_as_spam": 3785,
+    "genuine": 4566,
+    "genuine_called_spam": 79
    },
    "spam_check": {
     "spam": 23,
     "spam_called_phishing": 0,
     "spam_called_phishing_at_90": 0,
-    "spam_unwanted": 19,
-    "spam_as_spam": 19,
+    "spam_unwanted": 20,
+    "spam_as_spam": 20,
     "genuine": 7,
     "genuine_called_spam": 0
    }
