@@ -1,6 +1,6 @@
 {
  "name": "phish-tiny",
- "version": "0.31.0",
+ "version": "0.32.0",
  "inputFormat": 4,
  "arch": "electra",
  "base": "google/electra-small-discriminator",
@@ -8,78 +8,7 @@
   "genuine",
   "phishing"
  ],
- "trained": "2026-12-02",
- "metrics": {
-  "synthetic_test": {
-   "accuracy": 0.9994,
-   "precision": 1.0,
-   "recall": 0.9987,
-   "false_positives": 0,
-   "false_negatives": 1,
-   "n": 1800
-  },
-  "hand_written": {
-   "accuracy": 1.0,
-   "precision": 1.0,
-   "recall": 1.0,
-   "false_positives": 0,
-   "false_negatives": 0,
-   "n": 33
-  },
-  "real_world_heldout": {
-   "accuracy": 0.9822,
-   "precision": 1.0,
-   "recall": 0.9822,
-   "false_positives": 0,
-   "false_negatives": 17,
-   "n": 954
-  },
-  "genuine_lookalikes": {
-   "accuracy": 1.0,
-   "precision": 0.0,
-   "recall": 0.0,
-   "false_positives": 0,
-   "false_negatives": 0,
-   "n": 24
-  },
-  "real_world_genuine_heldout": {
-   "accuracy": 0.994,
-   "precision": 0.0,
-   "recall": 0.0,
-   "false_positives": 5,
-   "false_negatives": 0,
-   "n": 834
-  },
-  "spam": {
-   "synthetic_test": {
-    "spam": 374,
-    "spam_called_phishing": 0,
-    "spam_called_phishing_at_90": 0,
-    "spam_unwanted": 374,
-    "spam_as_spam": 374,
-    "genuine": 676,
-    "genuine_called_spam": 0
-   },
-   "public_heldout": {
-    "spam": 4250,
-    "spam_called_phishing": 281,
-    "spam_called_phishing_at_90": 218,
-    "spam_unwanted": 4066,
-    "spam_as_spam": 3785,
-    "genuine": 4566,
-    "genuine_called_spam": 79
-   },
-   "spam_check": {
-    "spam": 23,
-    "spam_called_phishing": 0,
-    "spam_called_phishing_at_90": 0,
-    "spam_unwanted": 20,
-    "spam_as_spam": 20,
-    "genuine": 7,
-    "genuine_called_spam": 0
-   }
-  }
- },
+ "trained": "2026-12-06",
  "config": {
   "embedding": 128,
   "hidden": 256,
@@ -1897,5 +1826,56 @@
   ],
   "reads": "classifier.out_proj input",
   "note": "The spam answer (0.26.0): P(spam) = (1 - P(phishing)) x softmax(spam_logits)[1]; P(phishing) comes from \"logits\" as before, and spam is not phishing. A program that reads only \"logits\" runs the model as before."
+ },
+ "soup": [
+  "cand-dz-s7",
+  "cand-dz-s8",
+  "cand-dz-s9",
+  "cand-db-s7",
+  "cand-db-s8",
+  "cand-db-s9"
+ ],
+ "metrics": {
+  "synthetic_test": {
+   "accuracy": 0.9994,
+   "precision": 1.0,
+   "recall": 0.9987,
+   "false_positives": 0,
+   "false_negatives": 1,
+   "n": 1800
+  },
+  "hand_written": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "false_positives": 0,
+   "false_negatives": 0,
+   "n": 33
+  },
+  "real_world_heldout": {
+   "accuracy": 0.9874,
+   "precision": 1.0,
+   "recall": 0.9874,
+   "false_positives": 0,
+   "false_negatives": 12,
+   "n": 954
+  },
+  "genuine_lookalikes": {
+   "accuracy": 1.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "false_positives": 0,
+   "false_negatives": 0,
+   "n": 24
+  },
+  "real_world_genuine_heldout": {
+   "accuracy": 0.9916,
+   "precision": 0.0,
+   "recall": 0.0,
+   "false_positives": 7,
+   "false_negatives": 0,
+   "n": 834
+  },
+  "source": "compare.py at the 50% line (2026-12-06); averaged weights have no training-time scores"
  }
 }
