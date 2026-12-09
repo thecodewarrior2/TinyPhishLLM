@@ -1,5 +1,14 @@
 # Changelog
 
+## adult-pictures 1.0.0: a picture classifier, in its own folder
+
+A second, separate model: `model/adult-pictures/`, for the programs' optional adult-picture check (off unless an admin
+turns it on). phish-tiny doesn't change. Not trained here: nsfwjs 4.4.0's MobileNetV2 (MIT, Infinite Red; `LICENSE`),
+converted to ONNX; within 0.00003 of the original on 40 test inputs, the same top class every time. Five answers (Drawing,
+Hentai, Neutral, Porn, Sexy); the programs count only Porn and Hentai. Its reference
+(`model/reference/adult-pictures-reference.json`) is 16 made-up colour grids. No picture of anyone's is in this
+repository. See `model/adult-pictures/MODEL_CARD.md` for its false alarms.
+
 ## phish-tiny 0.32.0: far fewer genuine emails called unwanted; no more phishing missed at 65%
 
 Same architecture, vocabulary, **input format 4** and spam answer as 0.31.0: no program's copy of the input format

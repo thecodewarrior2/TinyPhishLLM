@@ -1,0 +1,46 @@
+{
+  "name": "adult-pictures",
+  "version": "1.0.0",
+  "source": {
+    "package": "nsfwjs",
+    "version": "4.4.0",
+    "file": "dist/models/mobilenet_v2",
+    "url": "https://registry.npmjs.org/nsfwjs/-/nsfwjs-4.4.0.tgz",
+    "sha256": "585cd178f3b994337c4d10a87b080d342fc52f8b9bf0085c4d1f345a3a1c5382",
+    "licence": "MIT (Copyright (c) 2019 Infinite Red, Inc.)",
+    "home": "https://github.com/infinitered/nsfwjs"
+  },
+  "classes": [
+    "Drawing",
+    "Hentai",
+    "Neutral",
+    "Porn",
+    "Sexy"
+  ],
+  "counted": [
+    "Porn",
+    "Hentai"
+  ],
+  "input": {
+    "name": "input",
+    "shape": [
+      1,
+      224,
+      224,
+      3
+    ],
+    "layout": "NHWC, RGB",
+    "values": "pixel / 255 (0 to 1)",
+    "resize": "bilinear, corners aligned, to 224×224",
+    "alpha": "not read by the source; the programs put transparent pixels on white"
+  },
+  "output": {
+    "name": "probabilities",
+    "shape": [
+      1,
+      5
+    ],
+    "softmax": true
+  },
+  "sha256": "3266062fab94980b201486b2326f0165430dc754dcd67bf41a58b30190c1c33e"
+}

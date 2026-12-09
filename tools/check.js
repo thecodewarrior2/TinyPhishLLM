@@ -14,6 +14,8 @@
 //   3. This repository is public and holds only the model: no training/ folder, no examples, and the
 //      references are made up (input-format.jsonl only "made-up:" and "edge:" cases; ai-vectors.json only
 //      their texts). The training, its examples and its check sets are in TinyPhishLLM_Private_Training (private).
+//   4. The adult-picture model (model/adult-pictures/): its model.onnx is the one its model.json names, the card and
+//      the licence are there, only Porn and Hentai are counted, and its reference holds only made-up colour grids.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -59,8 +61,22 @@ say(vec.every(v => madeUp.has(v.text) || v.text === UNICODE_SAMPLE || v.text ===
 let tracked = [];
 try { tracked = execFileSync('git', ['ls-files'], { cwd: ROOT }).toString().split('\n').filter(Boolean); } catch (e) { /* not a git checkout */ }
 // model/phish-tiny-old/: the BERT-tiny model phish-tiny was until 0.17.0, kept and unused (0.18.0).
-const notHere = tracked.filter(f => !/^(model\/phish-tiny\/|model\/phish-tiny-old\/|model\/reference\/(model-reference\.json|ai-vectors\.json|input-format\.jsonl)$|tools\/(check|model-input)\.js$|(README|CLAUDE|CHANGELOG)\.md$|\.gitignore$)/.test(f));
+const notHere = tracked.filter(f => !/^(model\/phish-tiny\/|model\/phish-tiny-old\/|model\/adult-pictures\/(model\.onnx|model\.json|MODEL_CARD\.md|LICENSE)$|model\/reference\/(model-reference\.json|ai-vectors\.json|input-format\.jsonl|adult-pictures-reference\.json)$|tools\/(check|model-input)\.js$|(README|CLAUDE|CHANGELOG)\.md$|\.gitignore$)/.test(f));
 say(!notHere.length, `only the model, its references and tools are committed${notHere.length ? ` (also: ${notHere.join(', ')})` : ''}`);
+
+// --- 4. The adult-picture model (model/adult-pictures/, 2026-12-09) -----------------------------------------------
+{
+    const AP = path.join(ROOT, 'model', 'adult-pictures');
+    const am = JSON.parse(fs.readFileSync(path.join(AP, 'model.json'), 'utf8'));
+    const onnxBytes = fs.readFileSync(path.join(AP, 'model.onnx'));
+    say(require('crypto').createHash('sha256').update(onnxBytes).digest('hex') === am.sha256, `adult-pictures model.onnx is the one model.json names (${am.version})`);
+    say(fs.readFileSync(path.join(AP, 'MODEL_CARD.md'), 'utf8').startsWith(`# adult-pictures ${am.version}`), 'adult-pictures MODEL_CARD.md is for the same version');
+    say(/MIT License/.test(fs.readFileSync(path.join(AP, 'LICENSE'), 'utf8')), 'adult-pictures LICENSE is the source\'s MIT licence');
+    say(JSON.stringify(am.counted) === JSON.stringify(['Porn', 'Hentai']), 'adult-pictures counts only Porn and Hentai');
+    const ar = JSON.parse(fs.readFileSync(path.join(REF, 'adult-pictures-reference.json'), 'utf8'));
+    say(ar.model === am.version && ar.cases.length > 5 && ar.cases.every(c => /^made-up:/.test(c.name) && c.grid.length === 192 && c.probabilities.length === 5),
+        'adult-pictures-reference.json has only made-up colour grids, for the same version');
+}
 
 if (problems.length) { console.log(`\n${problems.length} problem(s).`); process.exit(1); }
 console.log('\nAll checks passed.');

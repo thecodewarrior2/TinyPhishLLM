@@ -38,6 +38,8 @@ Nothing is downloaded while the programs run: the model is inside each built pac
 | Path | What |
 |---|---|
 | `model/phish-tiny/` | The model: `model.bin` (8-bit weights), `model.onnx` (the same network for ONNX Runtime), `model.json` (manifest, metrics), `vocab.txt`, `MODEL_CARD.md` |
+| `model/adult-pictures/` | (2026-12-09) A separate picture classifier (nsfwjs's MobileNetV2, MIT, converted to ONNX): `model.onnx`, `model.json`, `MODEL_CARD.md`, `LICENSE`. Only its Porn and Hentai answers are counted |
+| `model/reference/adult-pictures-reference.json` | Made-up colour grids and the adult-picture model's answers: the programs' copies must match them |
 | `model/reference/input-format.jsonl` | 94 made-up emails' facts and the exact text the model reads for each: every program's copy of the input format is tested against it |
 | `model/reference/ai-vectors.json` | Token ids and outputs for made-up texts: the JavaScript runtime must match them |
 | `model/reference/model-reference.json` | 400 made-up inputs and the model's answers: the ONNX runtime must match them |
