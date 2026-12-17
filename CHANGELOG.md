@@ -9,6 +9,33 @@ Hentai, Neutral, Porn, Sexy); the programs count only Porn and Hentai. Its refer
 (`model/reference/adult-pictures-reference.json`) is 16 made-up colour grids. No picture of anyone's is in this
 repository. See `model/adult-pictures/MODEL_CARD.md` for its false alarms.
 
+## phish-tiny 0.33.0: input format 5; far fewer genuine emails called phishing
+
+**Input format 5** (`tools/model-input.js`): format 4, but the texts a sender writes (the name, the subject, the links' words,
+the documents' and pictures' words) can't carry the format's own facts: the phrases only the format writes are taken out of
+them, and a name's or a link's quote marks become `'`. **Each program must change its own copy of the format before it syncs
+this model**, and read up to 512 word pieces (`model.json` `config.maxLen`; a longer text is read by its first 384 and its
+last 126, `config.headTokens`). `model/reference/input-format.jsonl` has three new made-up cases for it (`edge:v5-…`). Same
+architecture, vocabulary and spam answer. Trained from 0.32.0 with senders' histories as a program would have them. At the
+65% line, held-out sets never trained on (lower is better; "unwanted" is phishing or spam):
+
+| | 0.32.0 | 0.33.0 |
+|---|---|---|
+| A district's held-out emails (2,331): genuine called phishing | 54 | **23** |
+| the same at 90% | 37 | **19** |
+| the same: genuine called unwanted / spam missed | 186 / 137 | **136 / 82** |
+| the same: phishing missed (17) at 65% / at 90% | 0 / 0 | 0 / 2 |
+| Published phishing missed (954) / published genuine called phishing (834) | 16 / 7 | 17 / 8 |
+| Research collections' phishing missed (3,038) | 112 | **92** |
+| Research collections' genuine (4,072): called phishing / called unwanted | 4 / 77 | 7 / 88 |
+| Taken-over accounts, made up (20) / context facts, made up (42): wrong | 2 / 6 | 2 / 6 |
+| Platform shares, look-alikes, context pairs wrong (14, 24, 55) | 0, 0, 0 | 0, 0, 0 |
+| Hand-written cases wrong (33) / regression cases wrong (19) | 0 / 0 | 0 / 0 |
+
+The district's held-out sets were rebuilt for this comparison, so they differ from 0.32.0's entry. At the 90% line two of
+the district's phishing emails score below 90% (still above 65%, so a program that marks at 65% still marks them), and a
+few more of the research collections' genuine emails are called unwanted.
+
 ## phish-tiny 0.32.0: far fewer genuine emails called unwanted; no more phishing missed at 65%
 
 Same architecture, vocabulary, **input format 4** and spam answer as 0.31.0: no program's copy of the input format

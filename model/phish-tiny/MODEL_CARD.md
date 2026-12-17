@@ -1,32 +1,39 @@
-# phish-tiny 0.32.0
+# phish-tiny 0.33.0
 
 An ELECTRA-small classifier (google/electra-small-discriminator, 12 layers, 13.5 million parameters) fine-tuned to tell phishing from
 genuine email, from the facts the programs collect (subject, sender name and domain, DMARC result,
-links and their checks) and the email's text with addresses and numbers redacted. It reads input format 4: format 3's facts (who the sender's name claims to be and whether the domain is theirs, Reply-To domains that aren't the sender's, the attached files' kinds, failing SPF/DKIM, text in capitals), plus, when a program has them, the facts beyond the email in a "context:" line (Gmail's category, unsubscribe and mailer, how long and how often the organization has had clean mail from the sender, the thread, how many of the organization's mailboxes got copies, the sender domain's age) and the text of attached documents and pictures ("attachment text:", "picture text:"). Without those facts its text is format 3's. A program must build that format's text for it (`model-input.js`, `model.json` `inputFormat`). Made 2026-12-06 by
-TinyPhishLLM's `training/soup.py`, with no new training: the weights of six runs averaged into one model (each 8-bit row turned back into floats, the six averaged, stored in 8 bits again). The six are candidates "dz" and "db" (seeds 7, 8 and 9 of each), both trained by `training/train.py` from phish-tiny 0.31.0 (`--init`) with 0.31.0's recipe (2 epochs at learning rate 0.00005 on a Kaggle GPU, `--distill 0.8 --distill-where-right`), on the generator's data and the published research collections' scrubbed rows (`training/public/README.md`; not Phishing Pot's or PhishFuzzer's) with a district's own de-identified examples mixed in (9,042 rows, every one through the service's `check-training-file.js --final`; uploaded only as a Private Kaggle dataset and deleted after the run; never committed or published). Run db's data adds the generator's payment-redirect fraud (`bankchange`) and its genuine side (`paymentsetup`), all made up, and the service's 0.6.165 ownership rules (a sender on a brand's own top-level domain is the brand's). Weights stored in 8 bits.
+links and their checks) and the email's text with addresses and numbers redacted. It reads input format 5: also what the programs' sender checks found (who the sender's name claims to be and whether the domain is theirs, Reply-To domains that aren't the sender's, the attached files' kinds, failing SPF/DKIM) and text in capitals; a program must build that format's text for it (`model-input.js`, `model.json` `inputFormat`). Trained 2026-12-16
+by TinyPhishLLM's `training/train.py` with 2 epochs at learning rate 5e-05; weights stored in 8 bits. Started from phish-tiny 0.32.0+email (not from google/electra-small-discriminator). Its answers were kept close to phish-tiny 0.32.0 (0.8 of the loss, temperature 2).
 
-A text longer than 256 tokens is read by its first 192 and its last 62 word pieces (`model.json` `config.headTokens`): a program must cut it the same way.
+**Training data:** 67356 emails from `training/make-dataset.js`: synthetic ones from its templates, and variants
+of two thirds of `training/real-world.jsonl` (phishing and email scams that universities, school groups,
+the FTC, FBI, IRS and others published as warnings, including spear phishing and business email
+compromise; paraphrased, with made-up names; no real email, personal data or bank details), plus 8254 rows from a district's own de-identified examples in `training/data/extra/` (never committed or published; each example may be repeated, `make-dataset.js --extra-repeat`). Pair loss 0.2 (a phishing email and its genuine twin at least 2 apart in the model's raw score, its logit). Margin loss 0.2 (pushes each training email's answer past 0.95 probability on its side). A text longer than 512 tokens is read by its first 384 and its last 126 word pieces (`model.json` `config.headTokens`): a program must cut it the same way.
 
-**Scores** (`training/compare.py`, 2026-12-06; at the 50% line, then the service's 65% line):
+**Scores of the exported model**
 
-| Set | n | Missed (50%) | False alarms (50%) | Missed (65%) | False alarms (65%) |
+| Set | Accuracy | Precision | Recall | False alarms | Missed |
 |---|---|---|---|---|---|
-| Synthetic test (same templates, other seed) | 1800 | 1 | 0 | 1 | 0 |
-| Hand-written (not from the templates) | 33 | 0 | 0 | 0 | 0 |
-| Real-world, held out (3 variants of each of 318 published phishing examples never trained on) | 954 | 12 | - | 13 | - |
-| Real-world genuine, held out (3 variants of each of 278 published genuine emails) | 834 | - | 7 | - | 7 |
-| Genuine look-alikes (hand-written, never trained on) | 24 | - | 0 | - | 0 |
-| Research collections' phishing, held out | 3035 | 24 | - | 27 | - |
-| Research collections' genuine, held out | 4072 | - | 82 | - | 77 |
-| Research collections' spam, held out (missed: not called spam or phishing) | 4917 | 224 | - | 246 | - |
-
-On a district's own held-out mail (never trained on, never published) it calls far fewer genuine emails unwanted than 0.31.0
-(at 65%: 438 -> 124 of the inbox sample), with no phishing missed there. `training/check-model.py`: every check passes
-(regressions 19/19, hand-written 33/33, look-alikes 24/24, trigger words 25/25, platform shares 14/14, context pairs 55/55).
+| Synthetic test (1800, same templates, other seed) | 0.9961 | 1.0 | 0.9907 | 0 | 7 |
+| Hand-written (33, not from the templates) | 1.0 | 1.0 | 1.0 | 0 | 0 |
+| Real-world, held out (954: 3 variants of each of 318 published examples never trained on; all phishing) | 0.9832 | - | 0.9832 | - | 16 |
+| Genuine look-alikes (24, hand-written, never trained on; all genuine) | 1.0 | - | - | 0 | - |
+| Real-world genuine, held out (834: 3 variants of each of 278 published genuine emails never trained on) | 0.9928 | - | - | 6 | - |
 
 **The spam answer** (output `spam_logits`, `model.json` `spam`): P(spam) = (1 - P(phishing)) x softmax(spam_logits)[1]. Spam is
 unwanted bulk mail that sells something and doesn't try to steal; it is not phishing, so the phishing answer
-(`logits`) is trained to stay low on it. The spam check set (36, hand-written): 36 safe, 32 right among the three classes.
+(`logits`) is trained to stay low on it.
+
+| Set | Spam | Called spam (most likely of the three) | Unwanted (spam + phishing at 50%) | Called phishing at 50% | at 90% | Genuine called spam at 50% |
+|---|---|---|---|---|---|---|
+| Synthetic test (same templates, other seed) | 372 | 372 | 372 | 0 | 0 | 0 of 678 |
+| Published research collections, held out (SpamAssassin spam; genuine: SpamAssassin and Enron) | 4266 | 3905 | 4125 | 219 | 166 | 89 of 4566 |
+| Spam check set (`eval-spam.jsonl`, hand-written, never trained on) | 23 | 19 | 20 | 1 | 0 | 0 of 7 |
+
+Hand-written emails it got wrong: none.
+Held-out real-world examples it missed (any variant): real:baypath-bec-quick-question-amazon-cards, real:berkeley-wikipedia-legacy-page, real:calcsic-fall-semester-scheduling, real:k12-pcat-invoice-pay-today, real:mhc-bec-favor-laryngitis, real:mrsc-hacked-vendor-asks-county-banking, real:pbA-sdsu-enable-mfa-qr-12h, real:pbB-ucla-macbook-ps5-giveaway, real:rutgers-conference-purchase-report, real:uci-fall-enrollment-background-check, real:uthscsa-work-study-pdf, real:utwente-note-late-partner-collection.
+Genuine look-alikes it called phishing: none.
+Held-out published genuine emails it called phishing (any variant): real:msl-purview-dlp-item-conflicts-policy-genuine, real:phplist-request-for-confirmation-genuine, real:rge-honey-paypal-rewards-points-genuine.
 
 **Limits:** the synthetic score mostly measures how well it learned the templates. The hand-written
 score is the better check, but it is small, and it is OPTIMISTIC: while building this experiment the
@@ -48,7 +55,7 @@ seen between training runs (model 0.10.0, before 183 more examples from new sour
 564 on this set, and 484 of the 528 held-out genuine variants right). Held-out emails often come from
 the same sources as trained ones (several emails from one payroll office or archive), so these scores
 are somewhat optimistic. One training run's scores move with its random seed (by up to 24 of 243
-genuine variants on 0.8.0's data), which is why this model averages several runs.
+genuine variants on 0.8.0's data); this model is one run, so compare it with others before trusting a small difference.
 
 **Regression cases** (`training/regressions.jsonl`): emails earlier versions got wrong, reported
 by the maintainer and paraphrased without personal data: genuine ones (a deal-site newsletter, a security
