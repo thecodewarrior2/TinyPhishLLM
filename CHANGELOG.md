@@ -9,6 +9,36 @@ Hentai, Neutral, Porn, Sexy); the programs count only Porn and Hentai. Its refer
 (`model/reference/adult-pictures-reference.json`) is 16 made-up colour grids. No picture of anyone's is in this
 repository. See `model/adult-pictures/MODEL_CARD.md` for its false alarms.
 
+## phish-tiny 0.34.0: input format 6; app links and short links no longer read as phishing
+
+**Input format 6** (`tools/model-input.js`): format 5, with a `found:` line after the context line: whether a DMARC failure
+is the sender's usual one (`extra.dmarcUsual`) and which of a program's newer checks fired (`extra.gapSigns`: a link to a page
+anyone can put up, a link holding the reader's address, replies to a personal mailbox, a department's name or an IT notice
+from outside, and others; `AI_FOUND` lists them). Without those facts the text is format 5's. The texts a sender writes
+can't carry the line's phrases. **Each program must change its own copy of the format before it syncs this model.**
+`model/reference/input-format.jsonl` has two new made-up cases for it (`edge:v6-…`). Same architecture, vocabulary, length
+and spam answer. Trained from 0.33.0, six runs averaged.
+
+**Why:** 0.33.0 called genuine email phishing (99-100%) when its link went to an app link (`*.app.link`) or a link shortener
+(bit.ly); 0.34.0 gives such made-up emails 4-17%, and the same emails made into phishing still 100%. Held-out phishing with
+shortener and file-sending links (38) is all still caught. At the 65% line, held-out sets never trained on (lower is better):
+
+| | 0.33.0 | 0.34.0 |
+|---|---|---|
+| A district's held-out emails (2,338): genuine called phishing | 25 | 24 |
+| the same at 90% | 21 | 20 |
+| the same: phishing missed at 65% / at 90% | 0 / 2 | 1 / 1 |
+| Research collections, all held-out sets (12,079): phishing missed | 140 | 137 |
+| the same at 90% | 183 | **173** |
+| Research collections: genuine called phishing / spam called phishing | 9 / 217 | 7 / 202 |
+| Published held-out (1,815): phishing missed / genuine called phishing | 17 / 8 | 17 / 7 |
+| Taken-over accounts, made up (20) / context facts, made up (42): wrong | 2 / 6 | 2 / 6 |
+| Platform shares, look-alikes, context pairs wrong (14, 24, 55) | 0, 0, 0 | 0, 0, 0 |
+| Hand-written cases wrong (33) / regression cases wrong (19) | 0 / 0 | 0 / 0 |
+
+Most differences in the table are within the runs' spread. One of the district's phishing emails (with no links) falls from
+69% to 34%, and a few more of the district's genuine emails are called spam (not phishing) at 50%.
+
 ## phish-tiny 0.33.0: input format 5; far fewer genuine emails called phishing
 
 **Input format 5** (`tools/model-input.js`): format 4, but the texts a sender writes (the name, the subject, the links' words,

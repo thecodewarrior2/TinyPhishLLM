@@ -98,7 +98,12 @@ const AI_LAYOUTS = new Set(['images only', 'text after a large blank gap']);
 // 3%). Format 5 takes out of those texts the phrases only this format writes, and then a forged line's labels and quote
 // marks; text without such a phrase is unchanged (and a name's or a link's quote marks become ' always, so neither can
 // close its quotes early). The same as the service's ai-guard.js (0.6.230), moved into the format.
-const AI_INPUT_FORMAT = 5;
+// Format 6 (2026-12-19, run gf; the default since phish-tiny 0.34.0): as format 5, with a "found:" line
+// after the context line: what S.P.R.U.C.E Mail Protection Service 0.6.273-0.6.275 records for it (aiFacts5): whether a
+// DMARC failure is the sender's usual one (dmarcUsual) and which of its newer checks fired (gapSigns: a page anyone can
+// put up, the reader's address in a link, replies to a personal mailbox...). Without those facts, the same text as format
+// 5. The texts a sender writes can't carry this line's phrases either (AI_FACT_PHRASES_6).
+const AI_INPUT_FORMAT = 6;
 const AI_FACT_PHRASES = [
     /\((?:outside\s+)?your\s+organi[sz]ation\)/gi,
     /\(shared\s+mailbox\)/gi,
@@ -112,15 +117,31 @@ const AI_FACT_PHRASES = [
     /\bname\s+claims\b/gi,
     /\bgoes\s+to\s+[a-z0-9-]+(?:\.[a-z0-9-]+)+\s*\(not\s+the\s+sender's\s+domain\)/gi
 ];
+const AI_FACT_PHRASES_6 = [
+    /\bpage\s+anyone\s+can\s+put\s+up\b/gi,
+    /\bholds\s+the\s+reader'?s\s+address\b/gi,
+    /\breplies\s+go\s+to\s+a\s+personal\s+mailbox\b/gi,
+    /\bdepartment'?s\s+name\s+on\s+an\s+outside\s+sender\b/gi,
+    /\bit\s+notice\s+from\s+outside\b/gi,
+    /\bjob\s+offer\s+with\s+scam\s+marks\b/gi,
+    /\bask\s+from\s+an\s+unconfirmed\s+sender\b/gi,
+    /\bwriting\s+unlike\s+itself\b/gi,
+    /\basked\s+from\s+a\s+personal\s+mailbox\b/gi,
+    /\bqr\s+code\s+with\s+sign-in\s+words\b/gi,
+    /\bfile\s+name\s+hiding\s+its\s+ending\b/gi,
+    /\blinks\s+in\s+a\s+calendar\s+invite\b/gi,
+    /\bdmarc\s+failure\s+is\s+(?:usual|new)\s+for\s+this\s+sender\b/gi
+];
 const AI_FORGED_LINE = [
     /["\u201c\u201d\u00ab\u00bb']\s*at\s+[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi,
-    /\b(?:from|subject|reply-to|identity|links|attachments|layout|context|attachment\s+text|picture\s+text|text)\s*:/gi,
+    /\b(?:from|subject|reply-to|identity|links|attachments|layout|context|found|attachment\s+text|picture\s+text|text)\s*:/gi,
     /["\u201c\u201d\u00ab\u00bb]/g
 ];
-function senderText(text, { quoted = false } = {}) {
+const AI_FORGED_LINE_5 = /\b(?:from|subject|reply-to|identity|links|attachments|layout|context|attachment\s+text|picture\s+text|text)\s*:/gi;
+function senderText(text, { quoted = false, format = AI_INPUT_FORMAT } = {}) {
     let t = String(text == null ? '' : text), changed = false;
-    for (const re of AI_FACT_PHRASES) { re.lastIndex = 0; if (re.test(t)) { changed = true; t = t.replace(re, ' '); } }
-    if (changed) for (const re of AI_FORGED_LINE) t = t.replace(re, ' ');
+    for (const re of format >= 6 ? AI_FACT_PHRASES.concat(AI_FACT_PHRASES_6) : AI_FACT_PHRASES) { re.lastIndex = 0; if (re.test(t)) { changed = true; t = t.replace(re, ' '); } }
+    if (changed) for (const re of AI_FORGED_LINE) t = t.replace(format >= 6 || re !== AI_FORGED_LINE[1] ? re : AI_FORGED_LINE_5, ' ');
     if (quoted) t = t.replace(/["\u201c\u201d\u00ab\u00bb]/g, "'");
     return changed ? t.replace(/[^\S\n]{2,}/g, ' ').replace(/\s+([.,;])/g, '$1').replace(/\.{2,}/g, '.').trim() : t;
 }
@@ -167,6 +188,21 @@ function contextLine(x) {
     if (isNum(x.recipients) && x.recipients >= 1) parts.push(`copies to your organization today: ${x.recipients <= 1 ? 'only this one' : x.recipients <= 5 ? '2 to 5' : x.recipients <= 50 ? '6 to 50' : 'over 50'}`);
     if (isNum(x.senderAgeDays)) parts.push(`sender domain ${aiAge(x.senderAgeDays)} old`);
     return parts.length ? `context: ${parts.join('; ')}.` : '';
+}
+// Format 6's "found:" line: the service's dmarcUsual and gapSigns (aiFacts5), in words; '' when neither is known.
+const AI_FOUND = Object.freeze({ 'user-page-lure': 'a link to a page anyone can put up', 'link-carries-reader': 'a link holds the reader\'s address',
+    'reply-to-personal': 'replies go to a personal mailbox', 'role-name-outside': 'a department\'s name on an outside sender',
+    'it-notice-outside': 'an it notice from outside', 'job-scam': 'a job offer with scam marks',
+    'unverified-urgent-ask': 'an urgent account or payment ask from an unconfirmed sender', 'sender-pattern-break': 'a known sender writing unlike itself and asking',
+    'free-mail-request': 'money or a password asked from a personal mailbox', 'qr-lure': 'a qr code with sign-in words',
+    'rtlo-filename': 'a file name hiding its ending', 'calendar-links': 'links in a calendar invite' });
+function foundLine(x) {
+    if (!x || typeof x !== 'object') return '';
+    const parts = [];
+    if (x.dmarcUsual === true) parts.push('its dmarc failure is usual for this sender');
+    else if (x.dmarcUsual === false) parts.push('its dmarc failure is new for this sender');
+    for (const k of [...new Set([].concat(x.gapSigns || []))].sort()) if (AI_FOUND[k]) parts.push(AI_FOUND[k]);
+    return parts.length ? `found: ${parts.slice(0, 6).join('; ')}.` : '';
 }
 // Format 4: the words in the email's documents and pictures, each at most AI_CONTENT_CHARS (addresses and numbers taken out).
 const AI_CONTENT_CHARS = 240;
@@ -259,7 +295,7 @@ function maskRecipient(text, recipient) {
 function modelInputParts(facts, format = AI_INPUT_FORMAT) {
     const f = facts || {};
     const v2 = format >= 2;
-    const own = format >= 5 ? senderText : (t) => t;
+    const own = format >= 5 ? (t, o) => senderText(t, Object.assign({ format }, o)) : (t) => t;
     const mask = (t) => maskRecipient(redactForAi(t), f.recipient);
     const addr = String(f.senderAddress || '').toLowerCase();
     const domain = addr.split('@')[1] || 'unknown';
@@ -292,7 +328,9 @@ function modelInputParts(facts, format = AI_INPUT_FORMAT) {
     if (format >= 4) {
         const c = contextLine(f.extra);
         if (c) head.push(c);
-        head.push(...contentLines(f.extra, format >= 5 ? (t) => mask(senderText(t)) : mask));
+        const found = format >= 6 ? foundLine(f.extra) : '';
+        if (found) head.push(found);
+        head.push(...contentLines(f.extra, format >= 5 ? (t) => mask(senderText(t, { format })) : mask));
     }
     const body = mask(String(f.bodyText || '')).replace(/\s+/g, ' ').trim();
     return { head: head.join(' '), sentences: splitSentences(body, format) };
@@ -312,5 +350,5 @@ function modelInputText(facts, format = AI_INPUT_FORMAT) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { AI_INPUT_FORMAT, senderText, AI_FACT_PHRASES, contextLine, contentLines, aiAge, identityLine, replyToLine, attachmentsLine, attachmentKind, capitalsLayout, modelInputText, modelInputParts, redactForAi, stripExternalTag, maskRecipient, splitSentences, isSharedMailbox, AI_MAIL_CHECKS, AI_LAYOUTS, AI_MAX_LINKS };
+    module.exports = { AI_INPUT_FORMAT, senderText, AI_FACT_PHRASES, AI_FACT_PHRASES_6, foundLine, AI_FOUND, contextLine, contentLines, aiAge, identityLine, replyToLine, attachmentsLine, attachmentKind, capitalsLayout, modelInputText, modelInputParts, redactForAi, stripExternalTag, maskRecipient, splitSentences, isSharedMailbox, AI_MAIL_CHECKS, AI_LAYOUTS, AI_MAX_LINKS };
 }
